@@ -49,10 +49,13 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.documents.create_index([("tenant_id", 1), ("department", 1)])
     await db.documents.create_index([("tenant_id", 1), ("created_at", -1)])
 
-    # Approval queue: "show me pending items for my tenant".
+    # Approval queue: "show me pending items for my tenant" (admins) or for my
+    # department (managers).
     await db.pending_actions.create_index([("tenant_id", 1), ("status", 1), ("created_at", -1)])
+    await db.pending_actions.create_index([("tenant_id", 1), ("department", 1), ("status", 1)])
 
     # Audit viewer: newest-first per tenant, and per user.
     await db.audit_logs.create_index([("tenant_id", 1), ("created_at", -1)])
     await db.audit_logs.create_index([("user_id", 1), ("created_at", -1)])
+    await db.audit_logs.create_index([("tenant_id", 1), ("department", 1), ("created_at", -1)])
     log.info("MongoDB indexes ensured")

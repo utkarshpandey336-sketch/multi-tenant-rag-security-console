@@ -1,4 +1,7 @@
-# Enterprise-Safe Agentic RAG Platform (Phase 1: foundation)
+# Enterprise-Safe Agentic RAG Platform
+
+Phase 1: foundation (auth/RBAC, ingestion, secure hybrid retrieval, seed data)
+Phase 2: LangGraph agent, citation verifier, human-in-the-loop actions, audit log
 
 Quick start (run from this folder):
 
@@ -6,9 +9,10 @@ Quick start (run from this folder):
     cd backend
     python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
-    cp .env.example .env                                   # Windows: copy .env.example .env
+    cp .env.example .env     # Windows: copy .env.example .env  -> then set GEMINI_API_KEY and LLM_MODEL
     python seed_demo.py
     uvicorn app.main:app --reload
+    python verify_phase2.py --quick                         # in a second terminal
 
-Swagger UI: http://localhost:8000/swagger  (note: /docs is the document list endpoint)
+Swagger UI: http://localhost:8000/swagger  (/docs is the document list endpoint)
 Demo password for all seeded users: Demo@12345

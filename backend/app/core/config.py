@@ -33,7 +33,15 @@ class Settings(BaseSettings):
 
     # --- LLM (used from Phase 3) ---
     gemini_api_key: str = ""
-    llm_model: str = ""
+    llm_model: str = ""  # e.g. a free-tier Gemini model name; kept in .env, never hardcoded
+    llm_temperature: float = 0.0          # 0 = most deterministic routing/grading
+    llm_timeout_seconds: int = 60         # per single LLM HTTP call
+    llm_max_retries: int = 5              # extra attempts after the first, on 429/5xx
+    llm_backoff_base_seconds: float = 2.0  # wait = base * 2^attempt (+ jitter), capped below
+    llm_backoff_max_seconds: float = 60.0
+    # Client-side pacing: minimum gap between LLM calls. Free tiers can be ~5 requests
+    # per minute; setting this to 12 avoids hitting 429s at all instead of retrying.
+    llm_min_interval_seconds: float = 0.0
 
     # --- Embeddings (local CPU via FastEmbed) ---
     dense_model: str = "BAAI/bge-small-en-v1.5"
@@ -44,6 +52,10 @@ class Settings(BaseSettings):
     default_chunk_size: int = 800      # characters
     default_chunk_overlap: int = 100   # characters
     max_upload_mb: int = 10
+
+    # --- Agent / HITL ---
+    chat_timeout_seconds: int = 300       # whole agent run (several LLM calls + backoff)
+    allow_self_approval: bool = False     # False = a requester can never approve their own action
 
     # --- CORS (comma separated) ---
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

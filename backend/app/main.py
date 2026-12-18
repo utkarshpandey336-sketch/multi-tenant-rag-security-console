@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, documents, search
+from app.api import audit, auth, chat, documents, search
 from app.core.config import settings
 from app.db.mongo import close_mongo, connect_mongo, ensure_indexes, get_db
 from app.db.qdrant_setup import close_qdrant, get_qdrant, init_qdrant
@@ -23,6 +23,10 @@ async def lifespan(app: FastAPI):
     await ensure_indexes(db)
     await init_qdrant()
     await asyncio.to_thread(embedder.load)  # warm up so the first upload isn't slow
+    if not (settings.gemini_api_key and settings.llm_model):
+        logging.getLogger(__name__).warning(
+            "GEMINI_API_KEY / LLM_MODEL not set: /chat/query will return 503 until you add them to backend/.env"
+        )
     yield
     # Shutdown
     await close_qdrant()
@@ -50,6 +54,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(search.router)
+app.include_router(chat.router)    # /chat/query, /actions/pending, /actions/{id}/approve
+app.include_router(audit.router)   # /audit/logs, /evals/results
 
 
 @app.get("/health", tags=["system"])

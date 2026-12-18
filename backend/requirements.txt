@@ -20,4 +20,10 @@ bcrypt>=4.1
 # Document parsing
 pypdf>=4.2
 
-# Phase 3 will add: langgraph, langchain-core, langchain-google-genai
+# Agent (LangGraph + Gemini). >=1.0 / >=3.0 releases are the ones that support Python 3.14
+langgraph>=1.0
+langchain-core>=1.0
+langchain-google-genai>=3.0
+
+# Used by verify_phase2.py to call the running API
+httpx>=0.27
