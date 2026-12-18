@@ -1,0 +1,28 @@
+# Dev-only infrastructure: MongoDB + Qdrant. The FastAPI app runs on your host
+# (uvicorn) so you get fast reloads; only the databases live in containers.
+# NOTE: Mongo has no auth here on purpose (localhost dev). Never expose it publicly.
+services:
+  mongo:
+    image: mongo:7
+    container_name: rag-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  qdrant:
+    # Pinned to 1.19+ because per-tenant IDF (the `idf` search parameter) needs it.
+    # If this tag ever fails to pull, use `qdrant/qdrant:latest` instead.
+    image: qdrant/qdrant:v1.19.0
+    container_name: rag-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"   # REST API + dashboard (http://localhost:6333/dashboard)
+      - "6334:6334"   # gRPC
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+volumes:
+  mongo_data:
+  qdrant_data:

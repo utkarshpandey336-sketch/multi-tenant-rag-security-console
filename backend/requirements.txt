@@ -1,0 +1,23 @@
+# Web framework
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9      # needed for form/file uploads and OAuth2 login form
+pydantic>=2.7
+pydantic-settings>=2.3
+email-validator>=2.1         # EmailStr validation
+
+# Database (Motor needs pymongo 4.x, below 5)
+motor>=3.6,<4
+pymongo>=4.9,<5
+
+# Vector DB + local CPU embeddings (dense bge-small + BM25 sparse), no API cost
+qdrant-client[fastembed]>=1.19,<1.21
+
+# Auth
+PyJWT>=2.8
+bcrypt>=4.1
+
+# Document parsing
+pypdf>=4.2
+
+# Phase 3 will add: langgraph, langchain-core, langchain-google-genai
