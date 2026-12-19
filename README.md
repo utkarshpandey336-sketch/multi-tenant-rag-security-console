@@ -21,3 +21,9 @@ Evaluations (writes backend/evals/results.json, served by GET /evals/results):
 
     python evals\run_evals.py                 # from backend\, no LLM calls
     python evals\run_evals.py --with-llm      # adds classifier + end-to-end agent checks
+
+Frontend (React + Vite + Tailwind v4), in a second terminal with the backend running:
+
+    cd frontend
+    npm install
+    npm run dev          # http://127.0.0.1:5173
