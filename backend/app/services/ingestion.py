@@ -163,34 +163,29 @@ def _prepare(filename: str, content: bytes, size: int, overlap: int) -> list[str
 
 
 # ----------------------------------------------------------------- ingestion
-async def ingest_document(
+async def build_chunk_points(
     *,
     tenant_id: str,
-    uploaded_by: str,
+    doc_id: str,
     filename: str,
     content: bytes,
     department: Department,
-    allowed_roles: list[str],
-    chunk_size: int | None = None,
-    chunk_overlap: int | None = None,
-) -> dict:
-    """Ingest one document and return its metadata record.
+    roles: list[str],
+    chunk_size: int,
+    chunk_overlap: int,
+) -> tuple[list[str], list[models.PointStruct]]:
+    """Extract -> chunk -> embed -> build Qdrant points carrying the ACL payload.
 
-    `tenant_id` always comes from the authenticated user (or the seed script),
-    NEVER from request input, so a caller cannot plant chunks in someone else's tenant.
+    Shared by the real upload path (`ingest_document`) and the evaluation harness, so
+    the evals exercise the SAME chunking and payload construction production uses.
+    `roles` must already be normalised (see acl.normalise_allowed_roles).
+    Returns (chunk_texts, points). Raises ValueError/IngestionError on bad input.
     """
-    size = chunk_size or settings.default_chunk_size
-    overlap = settings.default_chunk_overlap if chunk_overlap is None else chunk_overlap
-    try:
-        roles = normalise_allowed_roles(allowed_roles)
-        chunks = await asyncio.to_thread(_prepare, filename, content, size, overlap)
-    except ValueError as exc:  # includes IngestionError
-        raise IngestionError(str(exc)) from exc
+    chunks = await asyncio.to_thread(_prepare, filename, content, chunk_size, chunk_overlap)
 
     # Embedding is CPU-heavy: run it off the event loop so other requests keep flowing.
     dense, sparse = await asyncio.to_thread(embedder.embed_documents, chunks)
 
-    doc_id = uuid.uuid4().hex[:12]
     points: list[models.PointStruct] = []
     for i, (text, d, s) in enumerate(zip(chunks, dense, sparse)):
         chunk_id = f"{doc_id}-c{i:03d}"  # human-readable id the LLM will cite as [chunk_id]
@@ -212,6 +207,36 @@ async def ingest_document(
                 },
             )
         )
+    return chunks, points
+
+
+async def ingest_document(
+    *,
+    tenant_id: str,
+    uploaded_by: str,
+    filename: str,
+    content: bytes,
+    department: Department,
+    allowed_roles: list[str],
+    chunk_size: int | None = None,
+    chunk_overlap: int | None = None,
+) -> dict:
+    """Ingest one document and return its metadata record.
+
+    `tenant_id` always comes from the authenticated user (or the seed script),
+    NEVER from request input, so a caller cannot plant chunks in someone else's tenant.
+    """
+    size = chunk_size or settings.default_chunk_size
+    overlap = settings.default_chunk_overlap if chunk_overlap is None else chunk_overlap
+    doc_id = uuid.uuid4().hex[:12]
+    try:
+        roles = normalise_allowed_roles(allowed_roles)
+        chunks, points = await build_chunk_points(
+            tenant_id=tenant_id, doc_id=doc_id, filename=filename, content=content,
+            department=department, roles=roles, chunk_size=size, chunk_overlap=overlap,
+        )
+    except ValueError as exc:  # includes IngestionError
+        raise IngestionError(str(exc)) from exc
 
     record = {
         "_id": doc_id,

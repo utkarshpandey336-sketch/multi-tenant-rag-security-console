@@ -36,8 +36,13 @@ async def close_qdrant() -> None:
         _client = None
 
 
-async def ensure_collection(client: AsyncQdrantClient) -> None:
-    name = settings.qdrant_collection
+async def ensure_collection(client: AsyncQdrantClient, name: str | None = None) -> None:
+    """Create the collection (default: the live one) with the same schema and indexes.
+
+    `name` lets the evaluation harness build throw-away collections with an identical
+    schema without ever touching the live `enterprise_chunks` collection.
+    """
+    name = name or settings.qdrant_collection
 
     if not await client.collection_exists(name):
         await client.create_collection(

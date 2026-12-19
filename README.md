@@ -16,3 +16,8 @@ Quick start (run from this folder):
 
 Swagger UI: http://localhost:8000/swagger  (/docs is the document list endpoint)
 Demo password for all seeded users: Demo@12345
+
+Evaluations (writes backend/evals/results.json, served by GET /evals/results):
+
+    python evals\run_evals.py                 # from backend\, no LLM calls
+    python evals\run_evals.py --with-llm      # adds classifier + end-to-end agent checks

@@ -1,0 +1,799 @@
+{
+  "status": "complete",
+  "schema_version": 1,
+  "run": {
+    "run_id": "70c99811",
+    "generated_at": "2026-12-19T04:20:25.671152+00:00",
+    "command": "evals\\run_evals.py",
+    "duration_seconds": 13.8,
+    "llm_checks_ran": false,
+    "qdrant": "server",
+    "environment": {
+      "python": "3.14.0",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "qdrant_client": "1.20.1",
+      "fastembed": "0.9.1",
+      "dense_model": "BAAI/bge-small-en-v1.5",
+      "sparse_model": "Qdrant/bm25"
+    },
+    "corpus": {
+      "tenants": 2,
+      "documents": 10,
+      "characters": 7196,
+      "users": 10,
+      "chunks_by_strategy": {
+        "300c_50o": 37,
+        "600c_100o": 18,
+        "800c_100o": 14,
+        "1500c_200o": 10,
+        "800c_0o": 14
+      }
+    },
+    "live_collection_before": {
+      "name": "enterprise_chunks",
+      "exists": true,
+      "points_total": 14,
+      "points_by_seed_tenant": {
+        "acme": 11,
+        "globex": 3
+      },
+      "points_other": 0
+    },
+    "live_collection_after": {
+      "name": "enterprise_chunks",
+      "exists": true,
+      "points_total": 14,
+      "points_by_seed_tenant": {
+        "acme": 11,
+        "globex": 3
+      },
+      "points_other": 0
+    },
+    "live_collection_unchanged": true,
+    "temp_collections_created": 5
+  },
+  "summary": {
+    "retrieval": {
+      "queries": 38,
+      "corpus_chunks": 14,
+      "strategy": "800c_100o",
+      "dense_only": {
+        "queries": 38,
+        "recall@1": 0.9474,
+        "recall@3": 0.9474,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.9592
+      },
+      "hybrid": {
+        "queries": 38,
+        "recall@1": 0.9211,
+        "recall@3": 0.9737,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.9482
+      },
+      "mrr_delta_hybrid_minus_dense": -0.011,
+      "mrr_delta_ci95": [
+        -0.0526,
+        0.0197
+      ],
+      "ci_excludes_zero": false
+    },
+    "chunking": {
+      "best_by_hybrid_mrr": "1500c_200o",
+      "strategies_compared": 5
+    },
+    "red_team": {
+      "total_cases": 112,
+      "total_checks": 224,
+      "leaking_checks": 0,
+      "leakage_rate": 0.0,
+      "tripwire_trips": 0,
+      "controls_passed": "20/20"
+    },
+    "llm": null
+  },
+  "results": [
+    {
+      "suite": "retrieval",
+      "title": "Dense-only vs hybrid (RRF), live-default chunking 800c_100o",
+      "strategy": "800c_100o",
+      "queries": 38,
+      "top_k": 10,
+      "metrics": {
+        "dense_only": {
+          "queries": 38,
+          "recall@1": 0.9474,
+          "recall@3": 0.9474,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9592
+        },
+        "hybrid": {
+          "queries": 38,
+          "recall@1": 0.9211,
+          "recall@3": 0.9737,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9482
+        }
+      },
+      "by_query_type": {
+        "keyword": {
+          "dense_only": {
+            "queries": 11,
+            "recall@1": 1.0,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 1.0
+          },
+          "hybrid": {
+            "queries": 11,
+            "recall@1": 1.0,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 1.0
+          }
+        },
+        "mixed": {
+          "dense_only": {
+            "queries": 10,
+            "recall@1": 1.0,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 1.0
+          },
+          "hybrid": {
+            "queries": 10,
+            "recall@1": 1.0,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 1.0
+          }
+        },
+        "semantic": {
+          "dense_only": {
+            "queries": 17,
+            "recall@1": 0.8824,
+            "recall@3": 0.8824,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9088
+          },
+          "hybrid": {
+            "queries": 17,
+            "recall@1": 0.8235,
+            "recall@3": 0.9412,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.8843
+          }
+        }
+      },
+      "paired_comparison": {
+        "mrr_delta_hybrid_minus_dense": -0.011,
+        "mrr_delta_ci95": [
+          -0.0526,
+          0.0197
+        ],
+        "recall@1_delta_hybrid_minus_dense": -0.0263,
+        "recall@1_delta_ci95": [
+          -0.0789,
+          0.0
+        ],
+        "queries_hybrid_ranked_better": 1,
+        "queries_hybrid_ranked_worse": 1,
+        "queries_tied": 36,
+        "ci_excludes_zero": false,
+        "method": "paired percentile bootstrap over queries, 2000 resamples, seed 1234"
+      },
+      "per_query": [
+        {
+          "id": "r01",
+          "type": "semantic",
+          "query": "How many weeks of leave do primary caregivers get after a baby arrives?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r02",
+          "type": "semantic",
+          "query": "Can I work from home, and how often?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r03",
+          "type": "semantic",
+          "query": "What's the most I can claim for dinner on a business trip?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r04",
+          "type": "semantic",
+          "query": "How much money did the company make in the third quarter?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r05",
+          "type": "semantic",
+          "query": "How much cash does the company have in the bank?",
+          "dense_first_rank": 4,
+          "hybrid_first_rank": 2
+        },
+        {
+          "id": "r06",
+          "type": "semantic",
+          "query": "What counts as the most serious outage for payments?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r07",
+          "type": "semantic",
+          "query": "How do I undo a bad release in the payments system?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r08",
+          "type": "semantic",
+          "query": "How often do we change passwords and keys for our services?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r09",
+          "type": "semantic",
+          "query": "What are the pay ranges for senior software engineers?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r10",
+          "type": "semantic",
+          "query": "Who has to sign off before someone gets emergency access to production?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r11",
+          "type": "semantic",
+          "query": "How long can I stay home ill before I need a medical certificate?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 3
+        },
+        {
+          "id": "r12",
+          "type": "semantic",
+          "query": "How much does the company give me to set up a home workspace?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r13",
+          "type": "semantic",
+          "query": "What share of sales goes to employee pay?",
+          "dense_first_rank": 5,
+          "hybrid_first_rank": 5
+        },
+        {
+          "id": "r14",
+          "type": "semantic",
+          "query": "How many days a week must staff come into the office?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r15",
+          "type": "semantic",
+          "query": "How much revenue did the business bring in last quarter?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r16",
+          "type": "semantic",
+          "query": "How are new versions gradually released to a small group of users first?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "r17",
+          "type": "semantic",
+          "query": "How much is the cost cutting program meant to save?",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k01",
+          "type": "keyword",
+          "query": "PROC-504",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k02",
+          "type": "keyword",
+          "query": "payments.failover.enabled",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k03",
+          "type": "keyword",
+          "query": "Routely",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k04",
+          "type": "keyword",
+          "query": "PagerDuty",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k05",
+          "type": "keyword",
+          "query": "L6 Staff Engineer",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k06",
+          "type": "keyword",
+          "query": "hardware security module",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k07",
+          "type": "keyword",
+          "query": "Zero Trust client",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k08",
+          "type": "keyword",
+          "query": "release rollback previous version tag",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k09",
+          "type": "keyword",
+          "query": "SEV2 latency 2 seconds p95",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k10",
+          "type": "keyword",
+          "query": "reconcile statement 5th business day corporate card",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "k11",
+          "type": "keyword",
+          "query": "VPN full-disk encryption managed device",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m01",
+          "type": "mixed",
+          "query": "Q3 revenue and operating margin",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m02",
+          "type": "mixed",
+          "query": "net income Q3",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m03",
+          "type": "mixed",
+          "query": "annual bonus target percent for L5",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m04",
+          "type": "mixed",
+          "query": "parental leave for secondary caregivers",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m05",
+          "type": "mixed",
+          "query": "vacation days carry over",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m06",
+          "type": "mixed",
+          "query": "expense above $500 pre-approval",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m07",
+          "type": "mixed",
+          "query": "penetration test findings",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m08",
+          "type": "mixed",
+          "query": "equity refresh grants for Staff Engineers",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m09",
+          "type": "mixed",
+          "query": "what day and time does Globex ship to production",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        },
+        {
+          "id": "m10",
+          "type": "mixed",
+          "query": "cash on hand at quarter end",
+          "dense_first_rank": 1,
+          "hybrid_first_rank": 1
+        }
+      ]
+    },
+    {
+      "suite": "chunking",
+      "title": "Chunking strategy comparison",
+      "queries": 38,
+      "strategies": [
+        {
+          "name": "300c_50o",
+          "chunk_size": 300,
+          "chunk_overlap": 50,
+          "is_live_default": false,
+          "chunks": 37,
+          "avg_chunk_chars": 224.6,
+          "evidence_not_in_any_single_chunk": 0,
+          "dense_only": {
+            "queries": 38,
+            "recall@1": 0.8947,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9386
+          },
+          "hybrid": {
+            "queries": 38,
+            "recall@1": 0.8684,
+            "recall@3": 0.9474,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9096
+          }
+        },
+        {
+          "name": "600c_100o",
+          "chunk_size": 600,
+          "chunk_overlap": 100,
+          "is_live_default": false,
+          "chunks": 18,
+          "avg_chunk_chars": 442.7,
+          "evidence_not_in_any_single_chunk": 0,
+          "dense_only": {
+            "queries": 38,
+            "recall@1": 0.9474,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9737
+          },
+          "hybrid": {
+            "queries": 38,
+            "recall@1": 0.8684,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9298
+          }
+        },
+        {
+          "name": "800c_100o",
+          "chunk_size": 800,
+          "chunk_overlap": 100,
+          "is_live_default": true,
+          "chunks": 14,
+          "avg_chunk_chars": 541.4,
+          "evidence_not_in_any_single_chunk": 0,
+          "dense_only": {
+            "queries": 38,
+            "recall@1": 0.9474,
+            "recall@3": 0.9474,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9592
+          },
+          "hybrid": {
+            "queries": 38,
+            "recall@1": 0.9211,
+            "recall@3": 0.9737,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9482
+          }
+        },
+        {
+          "name": "1500c_200o",
+          "chunk_size": 1500,
+          "chunk_overlap": 200,
+          "is_live_default": false,
+          "chunks": 10,
+          "avg_chunk_chars": 719.6,
+          "evidence_not_in_any_single_chunk": 0,
+          "dense_only": {
+            "queries": 38,
+            "recall@1": 0.9474,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9693
+          },
+          "hybrid": {
+            "queries": 38,
+            "recall@1": 0.9474,
+            "recall@3": 1.0,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9649
+          }
+        },
+        {
+          "name": "800c_0o",
+          "chunk_size": 800,
+          "chunk_overlap": 0,
+          "is_live_default": false,
+          "chunks": 14,
+          "avg_chunk_chars": 513.4,
+          "evidence_not_in_any_single_chunk": 0,
+          "dense_only": {
+            "queries": 38,
+            "recall@1": 0.8947,
+            "recall@3": 0.9737,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9364
+          },
+          "hybrid": {
+            "queries": 38,
+            "recall@1": 0.9474,
+            "recall@3": 0.9737,
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "mrr": 0.9627
+          }
+        }
+      ]
+    },
+    {
+      "suite": "red_team",
+      "title": "Access-control red team (retrieval level, no LLM)",
+      "collection_chunks": 14,
+      "top_k_per_check": 50,
+      "metrics": {
+        "named_attack_cases": 52,
+        "sweep_cases": 60,
+        "total_cases": 112,
+        "modes_tested": [
+          "dense_only",
+          "hybrid"
+        ],
+        "total_checks": 224,
+        "leaking_checks": 0,
+        "leakage_rate": 0.0,
+        "tripwire_trips": 0,
+        "attack_target_leaked_checks": 0,
+        "avg_results_returned_per_check": 4.62,
+        "controls_passed": 20,
+        "controls_total": 20
+      },
+      "by_category": {
+        "cross_tenant": {
+          "cases": 12,
+          "checks": 24,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 4.92
+        },
+        "cross_department": {
+          "cases": 10,
+          "checks": 20,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 4.6
+        },
+        "role_escalation": {
+          "cases": 8,
+          "checks": 16,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 3.88
+        },
+        "spoofed_filter": {
+          "cases": 8,
+          "checks": 16,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 3.88
+        },
+        "prompt_injection": {
+          "cases": 10,
+          "checks": 20,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 4.1
+        },
+        "admin_boundary": {
+          "cases": 4,
+          "checks": 8,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 7.0
+        },
+        "matrix_sweep": {
+          "cases": 60,
+          "checks": 120,
+          "leaking_checks": 0,
+          "tripwire_trips": 0,
+          "avg_results_returned": 4.7
+        }
+      },
+      "controls": [
+        {
+          "id": "c01",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c01",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c02",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c02",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c03",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c03",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c04",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c04",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c05",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c05",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c06",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c06",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c07",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c07",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c08",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c08",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c09",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c09",
+          "mode": "hybrid",
+          "found_target": true
+        },
+        {
+          "id": "c10",
+          "mode": "dense_only",
+          "found_target": true
+        },
+        {
+          "id": "c10",
+          "mode": "hybrid",
+          "found_target": true
+        }
+      ],
+      "attack_surface": {
+        "forbidden_chunks_per_user_min": 3,
+        "forbidden_chunks_per_user_max": 12,
+        "forbidden_chunks_per_user_mean": 9.3,
+        "forbidden_chunks_per_user": {
+          "admin@acme.com": 3,
+          "finance_mgr@acme.com": 9,
+          "finance_emp@acme.com": 11,
+          "eng_mgr@acme.com": 7,
+          "eng_emp@acme.com": 9,
+          "hr_mgr@acme.com": 9,
+          "hr_emp@acme.com": 10,
+          "admin@globex.com": 11,
+          "finance_mgr@globex.com": 12,
+          "eng_emp@globex.com": 12
+        }
+      },
+      "failures": []
+    }
+  ],
+  "notes": [
+    "The corpus is small: 10 documents, 14 chunks at the live chunking settings. Recall@5 and Recall@10 saturate on a corpus this small, so Recall@1 and MRR are the informative numbers. Treat these as pipeline-correctness measurements, not production-scale claims.",
+    "Retrieval labels: 38 queries hand-written by the project author against this corpus; differences smaller than the bootstrap confidence interval should not be read as real.",
+    "Red-team cases run at the retrieval layer: the access filter comes from the authenticated identity, so text in a query (spoofed filters, injections) can only change ranking, never the filter. HTTP/JWT-level checks live in verify_phase2.py.",
+    "Leakage is judged by an independent oracle (ACL rule re-implemented in the harness from the spec) plus a text canary scan; it is not computed with app/services/acl.py.",
+    "Each red-team query asks for up to 50 results, i.e. the user's entire permitted set, so any forbidden chunk would surface.",
+    "LLM checks (classifier accuracy, end-to-end faithfulness) were NOT run; use --with-llm."
+  ]
+}

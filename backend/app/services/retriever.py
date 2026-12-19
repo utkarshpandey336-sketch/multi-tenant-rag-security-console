@@ -44,8 +44,13 @@ def _tenant_idf_params(tenant_id: str) -> models.SearchParams | None:
 
 
 async def hybrid_search(
-    query: str, user: CurrentUser, top_k: int = 5, mode: str = "hybrid"
+    query: str,
+    user: CurrentUser,
+    top_k: int = 5,
+    mode: str = "hybrid",
+    collection: str | None = None,
 ) -> list[RetrievedChunk]:
+    """`collection` defaults to the live collection; only the eval harness overrides it."""
     if mode not in ("hybrid", "dense_only"):
         raise ValueError("mode must be 'hybrid' or 'dense_only'")
 
@@ -53,7 +58,7 @@ async def hybrid_search(
     acl = qdrant_acl_filter(user)
     dense_vec, sparse_vec = await asyncio.to_thread(embedder.embed_query, query)
     client = get_qdrant()
-    collection = settings.qdrant_collection
+    collection = collection or settings.qdrant_collection
 
     # A query made only of stop-words yields an empty sparse vector; fall back to dense.
     use_hybrid = mode == "hybrid" and len(sparse_vec.indices) > 0
