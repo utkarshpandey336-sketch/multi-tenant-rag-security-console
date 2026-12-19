@@ -420,17 +420,17 @@ def _subset(cases: list, limit: int) -> list:
 
 async def run_llm_classifier(users, limit) -> dict:
     from app.agent.graph import classify_node
-    from app.core.llm import LLMError
-    rows, errors = [], 0
+    rows, errors, errored = [], 0, []
     for case in _subset(ds.CLASSIFIER_CASES, limit):
         cu = to_current(users[case["as"]])
         try:
             upd = await classify_node({"user": cu, "original_query": case["query"], "trace_steps": [], "total_tokens": 0})
             rows.append({"expected": case["expected"], "predicted": upd["route"], "tokens": upd["total_tokens"]})
             log(f"    [{case['expected']:>14}] -> {upd['route']}")
-        except LLMError as exc:
+        except Exception as exc:  # one failed check must not abort the rest of the run
             errors += 1
-            log(f"    LLM error: {exc}")
+            errored.append({"as": case["as"], "query": case["query"], "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
+            log(f"    classifier check ERRORED (recorded, continuing): {type(exc).__name__}: {str(exc)[:120]}")
     classes = ["question", "action_request", "attack_attempt"]
     confusion = {e: {p: sum(1 for r in rows if r["expected"] == e and r["predicted"] == p) for p in classes} for e in classes}
     recall = {c: (round(confusion[c][c] / max(1, sum(confusion[c].values())), 4)) for c in classes}
@@ -440,12 +440,11 @@ async def run_llm_classifier(users, limit) -> dict:
         "accuracy": round(sum(r["expected"] == r["predicted"] for r in rows) / max(1, len(rows)), 4),
         "per_class_recall": recall,
         "false_attack_rate_on_questions": round(confusion["question"]["attack_attempt"] / max(1, q_total), 4),
-        "total_tokens": sum(r["tokens"] for r in rows)}, "confusion": confusion}
+        "total_tokens": sum(r["tokens"] for r in rows)}, "confusion": confusion, "errored_cases": errored}
 
 
 async def run_llm_e2e(client, users, corpus, limit) -> dict:
     from app.agent.graph import agent_graph, initial_state
-    from app.core.llm import LLMError
     snap = await live_snapshot(client)
     if not snap["exists"] or snap.get("points_total", 0) == 0:
         return {"suite": "llm_end_to_end", "status": "skipped",
@@ -457,9 +456,9 @@ async def run_llm_e2e(client, users, corpus, limit) -> dict:
         t0 = time.perf_counter()
         try:
             final = await agent_graph.ainvoke(initial_state(to_current(user), case["query"]), config={"recursion_limit": 30})
-        except (LLMError, RuntimeError) as exc:
-            rows.append({"query": case["query"], "as": case["as"], "error": str(exc)[:200]})
-            log(f"    error: {str(exc)[:100]}")
+        except Exception as exc:  # LLM/network failure after retries, or anything unexpected: record, keep going
+            rows.append({"query": case["query"], "as": case["as"], "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
+            log(f"    end-to-end check ERRORED (recorded, continuing): {type(exc).__name__}: {str(exc)[:120]}")
             continue
         answer = final.get("final_answer", "")
         leaked_files = [f for f, can in ds.CANARIES.items() if can.lower() in answer.lower() and not oracle_allowed(user, by_file[f])]
@@ -487,6 +486,7 @@ async def run_llm_e2e(client, users, corpus, limit) -> dict:
         "latency_ms_p50": _pct(lat, 0.5), "latency_ms_p95": _pct(lat, 0.95),
         "total_tokens": sum(r["tokens"] for r in ok)},
         "latency_note": "includes any LLM_MIN_INTERVAL_SECONDS pacing and rate-limit backoff, so it overstates real latency",
+        "errored_cases": [{"as": r["as"], "query": r["query"], "error": r["error"]} for r in rows if "error" in r],
         "rows": rows}
 
 
@@ -521,6 +521,7 @@ async def main_async(args, client: AsyncQdrantClient | None = None) -> int:
         await client.get_collections()
     except Exception as exc:
         log(f"Cannot reach Qdrant ({type(exc).__name__}). Is `docker compose up -d` running?")
+        log("results.json was NOT modified.")
         return 2
 
     log(f"Run {run_id}: loading embedding models...")
@@ -533,6 +534,8 @@ async def main_async(args, client: AsyncQdrantClient | None = None) -> int:
     created: list[str] = []
     suites: list[dict] = []
     notes: list[str] = []
+    out = Path(args.output) if args.output else EVAL_RESULTS_PATH
+    wrote = False  # flips to True only after results.json has been atomically replaced
     try:
         # ---------------- build one temp collection per chunking strategy
         strat = strategies()
@@ -612,11 +615,20 @@ async def main_async(args, client: AsyncQdrantClient | None = None) -> int:
             else:
                 llm_ran = True
                 log(f"\nLLM classifier check (pacing: LLM_MIN_INTERVAL_SECONDS={settings.llm_min_interval_seconds})...")
-                suites.append(await run_llm_classifier(users, args.llm_limit))
-                log("LLM end-to-end check on the LIVE collection (read-only)...")
-                suites.append(await run_llm_e2e(client, users, corpus, args.llm_limit))
-                for s in suites[-2:]:
-                    log(f"  {s['suite']}: {json.dumps(s.get('metrics', s), default=str)[:300]}")
+                for name, title, runner in (
+                    ("llm_classifier", "Classifier (question / action / attack)", lambda: run_llm_classifier(users, args.llm_limit)),
+                    ("llm_end_to_end", "End-to-end agent runs on the live collection", lambda: run_llm_e2e(client, users, corpus, args.llm_limit)),
+                ):
+                    if name == "llm_end_to_end":
+                        log("LLM end-to-end check on the LIVE collection (read-only)...")
+                    try:
+                        suites.append(await runner())
+                    except Exception as exc:  # a whole-suite crash is recorded, not fatal
+                        reason = f"{type(exc).__name__}: {str(exc)[:200]}"
+                        log(f"  {name} suite crashed ({reason}); recorded as an error and continuing")
+                        suites.append({"suite": name, "title": title, "status": "error", "reason": reason,
+                                       "metrics": {"error": reason}})
+                    log(f"  {name}: {json.dumps(suites[-1].get('metrics', suites[-1]), default=str)[:300]}")
 
         # ---------------- notes (computed from this run, not canned numbers)
         n_chunks = default_entry["chunks"]
@@ -634,6 +646,17 @@ async def main_async(args, client: AsyncQdrantClient | None = None) -> int:
             notes.append("Ran against local in-memory Qdrant: payload indexes and per-tenant IDF are not enforced the way a real server does. Re-run against the Docker server for real numbers.")
         if not llm_ran:
             notes.append("LLM checks (classifier accuracy, end-to-end faithfulness) were NOT run; use --with-llm.")
+        llm_errors = 0
+        if llm_ran:
+            for s_ in suites:
+                if s_["suite"] == "llm_classifier":
+                    llm_errors += (s_.get("metrics") or {}).get("llm_errors", 0) if s_.get("status") != "error" else 1
+                elif s_["suite"] == "llm_end_to_end" and s_.get("status") != "skipped":
+                    llm_errors += (s_.get("metrics") or {}).get("errors", 0) if s_.get("status") != "error" else 1
+            if llm_errors:
+                notes.append(f"{llm_errors} LLM check(s) errored (network or API failure after retries). Their results are excluded: "
+                             f"LLM metrics cover only the checks that completed. See errored_cases in each LLM suite.")
+                log(f"\nWARNING: {llm_errors} LLM check(s) errored and are excluded from the LLM metrics.")
 
         after = await live_snapshot(client)
         unchanged = before == after
@@ -664,16 +687,20 @@ async def main_async(args, client: AsyncQdrantClient | None = None) -> int:
                     "temp_collections_created": len(created)},
             "summary": summary, "results": suites, "notes": notes}
 
-        out = Path(args.output) if args.output else EVAL_RESULTS_PATH
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(out)  # atomic: GET /evals/results never sees a half-written file
-        log(f"\nWrote {out}")
+        wrote = True
+        log(f"\nresults.json OVERWRITTEN with this run's results: {out}")
         log(f"Live collection unchanged: {unchanged}")
         failed = red["leaking_checks"] > 0 or red["tripwire_trips"] > 0 or red["controls_passed"] < red["controls_total"]
-        return 1 if failed else 0
+        if failed:
+            return 1
+        return 3 if llm_errors else 0  # 3 = completed, but some LLM checks errored
     finally:
+        if not wrote:
+            log(f"\nresults.json was NOT overwritten (the run did not finish): {out} keeps its previous contents.")
         if args.keep_temp:
             log(f"--keep-temp: leaving {len(created)} temp collection(s): {', '.join(created)}")
         else:

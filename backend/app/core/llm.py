@@ -13,10 +13,12 @@ import asyncio
 import logging
 import random
 import re
+import socket
 import time
 from functools import lru_cache
 from typing import TypeVar
 
+import httpx
 from langchain_core.messages import BaseMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel
@@ -66,6 +68,33 @@ def _server_suggested_delay(exc: Exception) -> float:
     return float(m.group(1)) if m else 0.0
 
 
+# ------------------------------------------------------ transient network errors
+# DNS blips, connection resets and timeouts (e.g. Windows "[Errno 11001] getaddrinfo failed")
+# are not rate limits: they get their own short fixed schedule. 3 waits = 4 attempts in total.
+NETWORK_BACKOFF_SECONDS = (2.0, 5.0, 10.0)
+_NETWORK_TYPES = (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError,
+                  socket.gaierror, ConnectionError, TimeoutError)
+_NETWORK_NAMES = ("ConnectError", "ConnectTimeout", "ReadTimeout", "ReadError", "WriteError", "PoolTimeout",
+                  "RemoteProtocolError", "gaierror", "ServerDisconnectedError", "ClientConnectorError")
+_NETWORK_TEXT = ("getaddrinfo failed", "name or service not known", "temporary failure in name resolution",
+                 "nodename nor servname", "connection refused", "connection reset", "connection aborted",
+                 "network is unreachable", "server disconnected", "remote end closed")
+
+
+def _is_network_error(exc: BaseException) -> bool:
+    """True for transient connectivity failures. Walks the __cause__/__context__ chain
+    because client libraries often wrap the real httpx/socket error."""
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        if (isinstance(cur, _NETWORK_TYPES) or type(cur).__name__ in _NETWORK_NAMES
+                or any(t in str(cur).lower() for t in _NETWORK_TEXT)):
+            return True
+        cur = cur.__cause__ or cur.__context__
+    return False
+
+
 # Client-side pacing so we mostly avoid 429s instead of recovering from them.
 _pace_lock = asyncio.Lock()
 _last_call = 0.0
@@ -84,25 +113,45 @@ async def _pace() -> None:
 
 
 async def _call_with_retry(make_call):
-    """Run `make_call()` (an async factory), retrying retryable failures with backoff."""
+    """Run `make_call()` (an async factory), retrying transient failures with backoff.
+
+    Two independent budgets:
+      * rate limits / 5xx   -> exponential backoff, up to settings.llm_max_retries retries
+      * network / DNS / timeouts -> waits of NETWORK_BACKOFF_SECONDS (2s, 5s, 10s), up to 4 attempts
+    Every attempt, retries included, goes through _pace() first, so LLM_MIN_INTERVAL_SECONDS
+    still spaces calls out and a retry can't push you into a 429.
+    """
     last_exc: Exception | None = None
-    for attempt in range(settings.llm_max_retries + 1):
+    api_retries = net_retries = attempts = 0
+    while True:
         await _pace()
+        attempts += 1
         try:
             return await make_call()
         except LLMError:
             raise
         except Exception as exc:
             last_exc = exc
-            if not _is_retryable(exc) or attempt == settings.llm_max_retries:
+            if _is_network_error(exc):
+                if net_retries >= len(NETWORK_BACKOFF_SECONDS):
+                    break
+                delay = NETWORK_BACKOFF_SECONDS[net_retries] + random.uniform(0, 0.5)
+                net_retries += 1
+                log.warning("LLM network error (%s); retry %d/%d in %.1fs",
+                            type(exc).__name__, net_retries, len(NETWORK_BACKOFF_SECONDS), delay)
+            elif _is_retryable(exc):
+                if api_retries >= settings.llm_max_retries:
+                    break
+                # Exponential backoff with jitter: 2s, 4s, 8s... (jitter prevents several
+                # waiting requests from all retrying at the same instant).
+                delay = min(settings.llm_backoff_base_seconds * (2**api_retries), settings.llm_backoff_max_seconds)
+                delay = max(delay, _server_suggested_delay(exc)) + random.uniform(0, 1)
+                api_retries += 1
+                log.warning("LLM call failed (%s); retry %d in %.1fs", type(exc).__name__, api_retries, delay)
+            else:
                 break
-            # Exponential backoff with jitter: 2s, 4s, 8s... (jitter prevents several
-            # waiting requests from all retrying at the same instant).
-            delay = min(settings.llm_backoff_base_seconds * (2**attempt), settings.llm_backoff_max_seconds)
-            delay = max(delay, _server_suggested_delay(exc)) + random.uniform(0, 1)
-            log.warning("LLM call failed (%s); retry %d in %.1fs", type(exc).__name__, attempt + 1, delay)
             await asyncio.sleep(delay)
-    raise LLMError(f"LLM call failed: {type(last_exc).__name__}: {last_exc}") from last_exc
+    raise LLMError(f"LLM call failed after {attempts} attempt(s): {type(last_exc).__name__}: {last_exc}") from last_exc
 
 
 # ------------------------------------------------------------ token accounting
