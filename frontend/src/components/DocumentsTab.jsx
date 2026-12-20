@@ -85,7 +85,7 @@ function UploadForm({ user, onDone }) {
       </div>
       <Field label="Roles allowed to read" hint="Admin is always included by the server so an admin is never locked out of a document.">
         <div className="flex flex-wrap gap-4 text-sm text-zinc-300">
-          <label className="flex items-center gap-2 opacity-60"><input type="checkbox" checked disabled /> admin</label>
+          <label className="flex items-center gap-2 opacity-60 light:text-zinc-400 light:opacity-100"><input type="checkbox" checked disabled /> admin</label>
           {["manager", "employee"].map((r) => (
             <label key={r} className="flex items-center gap-2">
               <input type="checkbox" checked={roles[r]} onChange={(e) => setRoles((x) => ({ ...x, [r]: e.target.checked }))} /> {r}

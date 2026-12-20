@@ -117,7 +117,7 @@ export function Field({ label, children, hint }) {
 }
 
 export const inputCls =
-  "w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50";
+  "w-full rounded-md border border-(--input-border) bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50";
 
 const BTN = {
   primary: "bg-emerald-500 text-zinc-950 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500",

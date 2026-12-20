@@ -187,7 +187,7 @@ export default function Workspace() {
             <span className="pulse-dot h-2 w-2 rounded-full bg-emerald-400" />
             <div className="text-sm text-emerald-200">
               Waiting for the agent... <span className="font-mono tabular-nums">{elapsed}s</span>
-              <div className="text-[11px] text-emerald-200/60">
+              <div className="text-[11px] text-emerald-200/60 light:text-emerald-200">
                 Runs make several LLM calls and free-tier pacing can stretch that to a minute or more. The trace appears when it finishes.
               </div>
             </div>

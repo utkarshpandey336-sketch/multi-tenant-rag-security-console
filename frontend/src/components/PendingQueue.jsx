@@ -72,7 +72,7 @@ export default function PendingQueue({ refreshKey }) {
             </div>
             <p className="text-sm text-zinc-200">{a.action_summary}</p>
             <div className="mt-1 text-[11px] text-zinc-500">by <span className="font-mono text-zinc-400">{a.requested_by_email}</span> &middot; {formatTime(a.created_at)}</div>
-            {mine && <div className="mt-1 text-[11px] text-amber-400/80">The server blocks self-approval by default; switch to another approver.</div>}
+            {mine && <div className="mt-1 text-[11px] text-amber-400/80 light:text-amber-400">The server blocks self-approval by default; switch to another approver.</div>}
             <input className={`${inputCls} mt-2 !py-1.5 text-xs`} placeholder="Decision note (optional)" maxLength={500}
               value={notes[a.action_id] || ""} onChange={(e) => setNotes((n) => ({ ...n, [a.action_id]: e.target.value }))} />
             <div className="mt-2 flex gap-2">

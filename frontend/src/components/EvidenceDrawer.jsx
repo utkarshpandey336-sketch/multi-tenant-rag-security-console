@@ -6,8 +6,14 @@ import { Badge, DeptBadge, cx } from "./ui.jsx";
 export default function EvidenceDrawer({ citations, selectedId, onSelect, onClose, docsById, uncitedIds }) {
   const sel = citations.find((c) => c.chunk_id === selectedId);
   const doc = sel ? docsById.get(sel.doc_id) : null;
+  // top comes from --header-h, which AuthBar keeps equal to the sticky header's real height
+  // (it changes with wrapping and the notice row), so the drawer never covers the demo
+  // buttons or the sign-out/theme controls. z-20 < header z-30 is a second guard.
   return (
-    <aside className="slide-in fixed inset-y-0 right-0 z-40 flex w-full max-w-[480px] flex-col border-l border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/60">
+    <aside
+      aria-label="Evidence inspector"
+      className="slide-in fixed bottom-0 right-0 top-[var(--header-h,0px)] z-20 flex w-full max-w-[480px] flex-col border-l border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/60 light:shadow-black/20"
+    >
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Evidence inspector</div>

@@ -98,7 +98,7 @@ export function AuditTable({ items, onFilterUser }) {
   );
 }
 
-const sel = "rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-emerald-500/60";
+const sel = "rounded-md border border-(--input-border) bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-emerald-500/60";
 
 export default function AuditTab() {
   const { user } = useAuth();

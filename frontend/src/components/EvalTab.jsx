@@ -6,6 +6,7 @@ import { Badge, Banner, Card, Empty, Spinner, Stat, cx, useAsync } from "./ui.js
 
 const suiteOf = (data, name) => data?.results?.find((s) => s.suite === name);
 const KS = ["recall@1", "recall@3", "recall@5", "recall@10"];
+const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
 const Th = ({ children, className }) => <th className={cx("whitespace-nowrap px-3 py-2 font-semibold", className)}>{children}</th>;
 const Td = ({ children, className }) => <td className={cx("px-3 py-2", className)}>{children}</td>;
@@ -99,7 +100,7 @@ function Retrieval({ suite, chunking }) {
           <Stat label="Tied queries" value={`${p.queries_tied ?? "-"} of ${n}`} />
         </div>
         <p className="text-xs leading-relaxed text-zinc-500">
-          One query moving from rank 1 to rank 2 changes MRR by about 0.5/{n} = {fmt(0.5 / n, 4)}, which is the size of the whole effect here. {p.method}.
+          One query moving from rank 1 to rank 2 changes MRR by about 0.5/{n} = {fmt(0.5 / n, 4)}, which is the size of the whole effect here. {cap(p.method)}.
         </p>
       </Card>
 

@@ -1,25 +1,82 @@
 @import "tailwindcss";
 
+/* `light:` variant for the few places that need a light-only tweak (dark stays the default).
+   Matches an element inside <html data-theme="light"> (or <html> itself). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 }
 
+/* ------------------------------------------------------------------------------------
+   THEMING
+   Every component is written against Tailwind's `zinc` neutrals and accent palette
+   (emerald, red, amber, sky, violet, cyan, orange, teal). Tailwind v4 exposes those as CSS
+   variables (--color-zinc-900, ...), so a theme is just a different set of values for the
+   same variables, switched by <html data-theme="...">. Dark is the default and needs no
+   overrides, so its look is exactly what it was before.
+   ------------------------------------------------------------------------------------ */
+:root {
+  color-scheme: dark;
+  --page-bg: #09090b;
+  --page-fg: #e4e4e7;
+  --grid-line: rgba(63, 63, 70, 0.14);
+  --scrollbar-thumb: #3f3f46;
+  --selection: rgba(52, 211, 153, 0.3);
+  --input-border: var(--color-zinc-800);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --page-bg: #eeeef2;
+  --page-fg: #27272a;
+  --grid-line: rgba(24, 24, 27, 0.07);
+  --scrollbar-thumb: #b4b4be;
+  --selection: rgba(4, 120, 87, 0.22);
+  --input-border: #8a8a96;
+
+  /* Neutrals: the scale is inverted. In dark, 100 = brightest text and 950 = deepest surface.
+     In light, 100 = darkest text and 950/900 = white surfaces. Text steps keep a clear
+     hierarchy while staying >= 4.5:1 on white and on the tinted card surfaces. */
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #52525b;
+  --color-zinc-500: #5a5a64;
+  --color-zinc-600: #62626d;
+  --color-zinc-700: #cbcbd3;
+  --color-zinc-800: #e0e0e6;
+  --color-zinc-900: #ffffff;
+  --color-zinc-950: #ffffff;
+
+  /* Accents: tinted pills/banners keep their translucent 500-based backgrounds, but the
+     light text shades (200/300/400) become dark shades so they read on a pale surface. */
+  --color-emerald-200: #064e3b; --color-emerald-300: #065f46; --color-emerald-400: #059669; --color-emerald-500: #047857;
+  --color-red-200: #7f1d1d;     --color-red-300: #b91c1c;     --color-red-400: #dc2626;
+  --color-amber-200: #78350f;   --color-amber-300: #92400e;   --color-amber-400: #b45309;
+  --color-sky-200: #075985;     --color-sky-300: #0369a1;     --color-sky-400: #0284c7;
+  --color-violet-200: #4c1d95;  --color-violet-300: #6d28d9;  --color-violet-400: #7c3aed;
+  --color-cyan-200: #155e75;    --color-cyan-300: #155e75;    --color-cyan-400: #0891b2;
+  --color-orange-200: #7c2d12;  --color-orange-300: #9a3412;  --color-orange-400: #ea580c;
+  --color-teal-200: #134e4a;    --color-teal-300: #115e59;    --color-teal-400: #0d9488;
+}
+
 html, body, #root { min-height: 100%; }
 body {
-  background: #09090b;
-  color: #e4e4e7;
+  background: var(--page-bg);
+  color: var(--page-fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-* { scrollbar-width: thin; scrollbar-color: #3f3f46 transparent; }
-::selection { background: rgba(52, 211, 153, 0.3); }
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+::selection { background: var(--selection); }
 
 /* subtle grid backdrop for the "console" feel */
 .bg-grid {
   background-image:
-    linear-gradient(rgba(63, 63, 70, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(63, 63, 70, 0.14) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }

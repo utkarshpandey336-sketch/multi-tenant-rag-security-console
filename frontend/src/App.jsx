@@ -6,6 +6,7 @@ import DocumentsTab from "./components/DocumentsTab.jsx";
 import AuditTab from "./components/AuditTab.jsx";
 import EvalTab from "./components/EvalTab.jsx";
 import { Banner, Spinner, cx } from "./components/ui.jsx";
+import ThemeToggle from "./components/ThemeToggle.jsx";
 import { SHOW_DEMO } from "./lib/demo.js";
 
 const TABS = [
@@ -26,13 +27,17 @@ export default function App() {
         {booting ? (
           <div className="flex items-center gap-2 py-20 text-sm text-zinc-500"><Spinner /> Restoring session...</div>
         ) : !user ? (
-          <div className="mx-auto mt-16 max-w-xl">
+          <div className="mx-auto mt-16 max-w-xl space-y-4">
             <Banner tone="zinc" title="Sign in to continue">
               Every request is authenticated and scoped to your tenant, role and department.
               {SHOW_DEMO
                 ? " Use the local demo account buttons above to switch identities instantly."
                 : " Enter your credentials above."}
             </Banner>
+            <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-2.5">
+              <span className="text-xs text-zinc-400">Appearance: your choice is remembered on this device.</span>
+              <ThemeToggle withLabel />
+            </div>
           </div>
         ) : (
           <>
